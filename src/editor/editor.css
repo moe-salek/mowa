@@ -1,0 +1,612 @@
+/**
+ * Editor shell.
+ *
+ * Same overlay model as the game: the canvas is the page, controls float. The
+ * canvas is deliberately the lightest surface in the app - it is the artboard,
+ * and everything else is tooling around it.
+ */
+
+.app {
+  overflow: hidden;
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* =========================================================================
+   CANVAS
+========================================================================= */
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  contain: layout paint style;
+  /* A faint grid gives the artboard a sense of scale while panning. */
+  background-color: var(--ink-900);
+  background-image:
+    linear-gradient(90deg, rgb(232 237 242 / 0.035) 1px, transparent 1px),
+    linear-gradient(rgb(232 237 242 / 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.viewport.pan-mode {
+  cursor: grab;
+}
+
+.viewport.pan-mode.dragging {
+  cursor: grabbing;
+}
+
+.map-space {
+  position: relative;
+  contain: layout paint;
+}
+
+.map-grid {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: top left;
+  contain: layout paint;
+  will-change: transform;
+}
+
+.tile {
+  cursor: pointer;
+}
+
+.tile::after {
+  transition: background var(--fast) var(--ease);
+}
+
+.tile.void:hover::after {
+  background: var(--slot-bright);
+}
+
+/* Transitions and hit-testing during a stroke or pan are pure cost. */
+.map-grid.painting .tile::after,
+.viewport.dragging .tile::after {
+  transition: none;
+}
+
+.viewport.dragging .tile {
+  pointer-events: none;
+}
+
+/* =========================================================================
+   FLOATING CLUSTERS
+========================================================================= */
+.hud {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: color-mix(in srgb, var(--surface) 86%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+
+.hud-tl {
+  top: var(--space-4);
+  left: var(--space-4);
+}
+
+.hud-tr {
+  top: var(--space-4);
+  right: var(--space-4);
+}
+
+.hud-br {
+  bottom: var(--space-4);
+  right: var(--space-4);
+}
+
+/* ---------------------------------------------------------------- brand */
+.brand {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--r-sm);
+}
+
+.brand:hover {
+  background: var(--surface-hover);
+}
+
+.brand-mark {
+  width: 1.125rem;
+  height: 1rem;
+  background: linear-gradient(160deg, var(--land-bright), var(--land-edge));
+  clip-path: var(--hex-clip);
+}
+
+/* ---------------------------------------------------------------- name */
+.name-field {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding-right: var(--space-1);
+}
+
+.name-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Reads as a heading until you interact with it - editing in place beats a
+   modal prompt for something you rename this often. */
+.name-input {
+  width: 11rem;
+  padding: 0;
+  color: var(--text);
+  font-size: var(--text-lg);
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  background: none;
+  border: 0;
+  border-bottom: 1px solid transparent;
+}
+
+.name-input:hover {
+  border-bottom-color: var(--border-strong);
+}
+
+.name-input:focus {
+  outline: none;
+  border-bottom-color: var(--amber-500);
+}
+
+.name-input::placeholder {
+  color: var(--text-dim);
+}
+
+.dirty-dot {
+  width: 0.4375rem;
+  height: 0.4375rem;
+  background: var(--amber-500);
+  border-radius: var(--r-full);
+}
+
+/* =========================================================================
+   TOOL PALETTE
+========================================================================= */
+.palette {
+  position: fixed;
+  z-index: 20;
+  top: 50%;
+  left: var(--space-4);
+  flex-direction: column;
+  transform: translateY(-50%);
+}
+
+.tool {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  color: var(--text-muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--r-md);
+  cursor: pointer;
+  transition: background var(--fast) var(--ease), color var(--fast) var(--ease);
+}
+
+.tool:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-hover);
+}
+
+.tool:disabled {
+  color: var(--ink-500);
+  cursor: not-allowed;
+}
+
+/* The selected tool is the one piece of amber on screen at rest. */
+.tool.active {
+  color: var(--accent-ink);
+  background: var(--amber-500);
+}
+
+.tool.active:hover {
+  background: var(--amber-400);
+}
+
+/* Swatches that mirror the actual tile skins, so the palette previews output. */
+.tool-hex {
+  width: 1.25rem;
+  height: 1.09375rem;
+  clip-path: var(--hex-clip);
+}
+
+.tool-hex.land {
+  background: var(--land);
+}
+
+.tool-hex.blocked {
+  background: var(--blocked);
+}
+
+/* On the amber active pill the dark swatch needs a lighter fill to stay read. */
+.tool.active .tool-hex.blocked {
+  background: var(--ink-700);
+}
+
+.palette .divider-x {
+  width: 1.5rem;
+  margin: var(--space-1) 0;
+}
+
+/* =========================================================================
+   INSPECTOR
+========================================================================= */
+.inspector {
+  position: fixed;
+  z-index: 20;
+  top: var(--space-4);
+  right: var(--space-4);
+  width: 17rem;
+  /* Leaves room for the top bar it sits under and the zoom cluster below it. */
+  max-height: calc(100vh - 8.5rem);
+  margin-top: 3.75rem;
+  overflow: hidden auto;
+  transition: width var(--normal) var(--ease), margin var(--normal) var(--ease);
+}
+
+.inspector-toggle {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  float: right;
+  display: grid;
+  place-items: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  margin: var(--space-2) var(--space-2) 0 0;
+  color: var(--text-muted);
+  background: var(--surface-raised);
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: transform var(--normal) var(--ease), color var(--fast) var(--ease);
+}
+
+.inspector-toggle:hover {
+  color: var(--text);
+}
+
+/* Collapsed, it should read as a single button - not a tall empty column. */
+.inspector.collapsed {
+  width: 2.75rem;
+  height: 2.75rem;
+  max-height: 2.75rem;
+  overflow: hidden;
+}
+
+.inspector.collapsed .inspector-toggle {
+  transform: rotate(180deg);
+}
+
+.inspector.collapsed .inspector-body {
+  display: none;
+}
+
+.inspector-body {
+  display: grid;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  padding-top: var(--space-2);
+}
+
+.ins-section {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* ---------------------------------------------------------------- stats */
+.stats {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.stats div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.stats dt {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.stats dd {
+  margin: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+.dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 2px;
+}
+
+.dot.land {
+  background: var(--land);
+}
+
+.dot.blocked {
+  background: var(--blocked);
+}
+
+.dot.void {
+  background: var(--slot);
+}
+
+/* A one-glance read on how much of the grid is actually painted. */
+.fill-bar {
+  display: flex;
+  height: 0.375rem;
+  margin-top: var(--space-1);
+  overflow: hidden;
+  background: var(--ink-700);
+  border-radius: var(--r-full);
+}
+
+.fill-land {
+  background: var(--land);
+  transition: width var(--normal) var(--ease);
+}
+
+.fill-blocked {
+  background: var(--blocked);
+  transition: width var(--normal) var(--ease);
+}
+
+.note {
+  color: var(--text-dim);
+  font-size: var(--text-sm);
+  line-height: 1.45;
+}
+
+.note.warn {
+  color: var(--amber-500);
+}
+
+/* ---------------------------------------------------------------- saved */
+.saved-list {
+  display: grid;
+  gap: var(--space-1);
+  max-height: 11rem;
+  overflow-y: auto;
+}
+
+.saved-map {
+  padding: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  text-align: left;
+  background: var(--surface-inset);
+  border: 1px solid transparent;
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.saved-map:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+/* ---------------------------------------------------------------- keys */
+.shortcuts {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.shortcuts li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.shortcuts li span:last-child {
+  display: flex;
+  gap: 0.1875rem;
+  color: var(--text-dim);
+  font-size: var(--text-2xs);
+}
+
+/* =========================================================================
+   ZOOM + OVERLAYS
+========================================================================= */
+.zoom-value {
+  min-width: 3.25rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* Ghost of the tile you are about to place, pinned to the pointer. */
+.cursor-preview {
+  position: fixed;
+  z-index: 50;
+  display: none;
+  width: var(--tile-width);
+  height: var(--tile-height);
+  clip-path: var(--hex-clip);
+  pointer-events: none;
+  opacity: 0.75;
+  transform: translate(-50%, -50%);
+}
+
+.cursor-preview.active {
+  display: block;
+}
+
+.cursor-preview.hand {
+  display: none;
+}
+
+.cursor-preview.land {
+  background: var(--land);
+}
+
+.cursor-preview.blocked {
+  background: var(--blocked);
+}
+
+.cursor-preview.remove {
+  clip-path: none;
+  border: 2px dashed var(--danger);
+  border-radius: var(--r-full);
+  opacity: 0.9;
+}
+
+.status {
+  position: fixed;
+  z-index: 25;
+  bottom: var(--space-6);
+  left: 50%;
+  max-width: min(30rem, calc(100vw - 2rem));
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-sm);
+  text-align: center;
+  background: color-mix(in srgb, var(--ink-700) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-full);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  transform: translate(-50%, 0.5rem);
+  pointer-events: none;
+  transition: opacity var(--normal) var(--ease), transform var(--normal) var(--ease);
+}
+
+.status.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.status.error {
+  color: #ffd9d5;
+  background: color-mix(in srgb, var(--danger-dim) 92%, transparent);
+  border-color: var(--danger);
+}
+
+.status.success {
+  color: #d6f5e6;
+  background: color-mix(in srgb, #1d5340 92%, transparent);
+  border-color: var(--success);
+}
+
+/* =========================================================================
+   NARROW SCREENS
+========================================================================= */
+@media (max-width: 60rem) {
+  .inspector {
+    width: 15rem;
+  }
+}
+
+@media (max-width: 46rem) {
+  .hud-tl,
+  .hud-tr {
+    top: var(--space-2);
+  }
+
+  .hud-tl {
+    left: var(--space-2);
+  }
+
+  /* Full-width row under the title. Children keep their size and the row
+     scrolls, rather than the cluster growing off the left edge. */
+  .hud-tr {
+    top: 4.25rem;
+    right: var(--space-2);
+    left: var(--space-2);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .hud-tr::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hud-tr > * {
+    flex: none;
+  }
+
+  .hud-tr .select {
+    max-width: 8.5rem;
+  }
+
+  .name-input {
+    width: 8rem;
+  }
+
+  /* The palette moves to the bottom edge, where a thumb can reach it. */
+  .palette {
+    top: auto;
+    bottom: var(--space-2);
+    left: 50%;
+    flex-direction: row;
+    transform: translateX(-50%);
+  }
+
+  .palette .divider-x {
+    width: 1px;
+    height: 1.5rem;
+    margin: 0 var(--space-1);
+  }
+
+  .inspector {
+    top: auto;
+    right: var(--space-2);
+    bottom: 4.75rem;
+    width: 14rem;
+    max-height: 50vh;
+    margin-top: 0;
+  }
+
+  .hud-br {
+    right: var(--space-2);
+    bottom: 4.75rem;
+  }
+
+  .status {
+    bottom: 5.5rem;
+  }
+}
