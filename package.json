@@ -1,0 +1,15 @@
+{
+  "name": "mowa",
+  "version": "0.1.0",
+  "description": "A small hex-grid strategy sandbox with a map editor.",
+  "license": "MIT",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=14"
+  },
+  "scripts": {
+    "start": "python3 -m http.server 8000",
+    "check": "for f in src/shared/*.js src/game/*.js src/editor/*.js; do node --check \"$f\" || exit 1; done && echo 'all modules parse'"
+  }
+}
