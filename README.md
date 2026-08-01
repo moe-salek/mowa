@@ -1,0 +1,166 @@
+# Mowa
+
+A small hex-grid strategy sandbox. Two pieces that fit together:
+
+- **Map editor** — paint a hex map and save it as a compressed `.mowamap` file.
+- **Game** — load a `.mowamap` file and move a pawn across it.
+
+No build step, no dependencies. Plain HTML, CSS and ES modules.
+
+> **Scope, honestly:** the game is a *movement prototype*, not a finished strategy game.
+> There are no territories, economy, units or turns yet — see [the roadmap](docs/ROADMAP.md)
+> for how those are planned. The map editor is the more complete half.
+
+## Quick start
+
+The pages use ES modules and `fetch`, so they need to be served over HTTP —
+opening `index.html` from the filesystem will not work.
+
+```bash
+python3 -m http.server 8000
+```
+
+Then open <http://localhost:8000/> and pick **Play** or **Map Editor**.
+
+## Controls
+
+### Game
+
+| Action | Control |
+| --- | --- |
+| Select the pawn | Click the red tile |
+| Move | Click a highlighted neighbour |
+| Cancel a move | Click elsewhere, or <kbd>Esc</kbd> |
+| Pan | Drag the board |
+| Zoom | Scroll wheel (zooms at the pointer), or <kbd>+</kbd> / <kbd>-</kbd> |
+| Fit map to view | <kbd>F</kbd>, or the fit button |
+
+### Map editor
+
+| Action | Control |
+| --- | --- |
+| Pan | Hand tool, or hold <kbd>Space</kbd> and drag |
+| Paint | Pick Land / Block, then **drag** across tiles |
+| Erase | Erase tool, or <kbd>E</kbd> |
+| Switch tool | <kbd>H</kbd> hand, <kbd>1</kbd> land, <kbd>2</kbd> block, <kbd>E</kbd> erase |
+| Undo / redo | <kbd>Cmd/Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Cmd/Ctrl</kbd>+<kbd>Z</kbd> |
+| Zoom | Scroll wheel, or <kbd>+</kbd> / <kbd>-</kbd> |
+| Fit map to view | <kbd>F</kbd> |
+
+One drag is one undo step. The dot beside the map name means unsaved changes.
+
+Both apps put the canvas full-bleed and float the controls over it, so the map
+is never squeezed by chrome. The editor's side panel collapses, and starts
+collapsed on narrow screens.
+
+### Getting a map into the game
+
+**Save Map** downloads a `.mowamap` file. Two ways to play it:
+
+1. Open the game and use **Open .mowamap** to load the file directly, or
+2. Move the file into `maps/` and add an entry to `maps/index.json` so it shows
+   up in the map dropdown.
+
+In Chromium browsers, **Choose Folder** grants the editor write access to a
+directory (pick `maps/`) so **Save Map** writes straight into it, and the
+sidebar lists the maps already there. This uses the File System Access API and
+is unavailable in Firefox and Safari, which fall back to downloading.
+
+## Tile types
+
+| Tile | Meaning |
+| --- | --- |
+| **Void** (grey) | Not part of the map. Not drawn in the game at all. |
+| **Land** (green) | Walkable. |
+| **Blocked** (dark) | Part of the map but impassable. |
+
+A map needs at least one Land tile to be playable.
+
+## Project layout
+
+```
+index.html              launcher page
+maps/                   bundled .mowamap files + index.json manifest
+src/
+  shared/
+    theme.css           design tokens + UI primitives (both apps)
+    hex.js              hex geometry: layout, neighbours, pixel bounds
+    hex.css             tile size, hexagon clip-path, tile skins
+    map-format.js       .mowamap encode/decode, RLE, validation
+  game/
+    index.html
+    game.js             board rendering, movement rules, map loading
+    game.css
+    camera.js           pan + cursor-anchored zoom + fit-to-view
+  editor/
+    index.html
+    editor.js           tools, painting, undo, file IO
+    editor.css
+docs/
+  ROADMAP.md            phased plan for the actual game mechanics
+  adr/                  architecture decision records
+```
+
+`npm run check` parses every module with `node --check`. Worth running after
+edits: a syntax error in an ES module fails *silently* in the browser — the
+page just does nothing, with no console output to go on.
+
+The project itself has no Node dependency and no build step; it is plain
+static files. Node is only needed for that check, and needs to be 14 or newer
+to understand ES module syntax.
+
+## The `.mowamap` format
+
+A `.mowamap` file is **gzip-compressed JSON**. Uncompressed it looks like:
+
+```json
+{
+  "format": "mowa-map",
+  "version": 1,
+  "compression": "rle",
+  "name": "Verdant Isle",
+  "rows": 23,
+  "cols": 23,
+  "tiles": [[0, 72], [1, 3], [0, 19], [2, 1]]
+}
+```
+
+`tiles` is a run-length encoded list of `[code, count]` pairs read in row-major
+order. The codes are the stable part of the format:
+
+| Code | Tile |
+| --- | --- |
+| `0` | void |
+| `1` | land |
+| `2` | blocked |
+
+The counts must sum to exactly `rows * cols`. A 23×23 map is typically under
+250 bytes.
+
+Files are also accepted uncompressed (plain JSON), which makes them easy to
+inspect and hand-edit. To read one:
+
+```bash
+python3 -c "import gzip,json;print(json.load(gzip.open('maps/verdant-isle.mowamap')))"
+```
+
+Older files may contain a `"size"` key such as `"medium"`. It is ignored —
+`rows` and `cols` are authoritative. See
+[ADR-0002](docs/adr/0002-mowamap-file-format.md) for why.
+
+## Hex layout
+
+Flat-top hexagons in an **odd-q offset** grid: columns step by ¾ of a tile
+width so they interlock, and odd-numbered columns sit half a tile lower. All of
+this lives in `src/shared/hex.js` — both apps import it, so the geometry cannot
+drift between them.
+
+## Browser support
+
+Needs ES modules, `CompressionStream`/`DecompressionStream` (Chrome 80+,
+Firefox 113+, Safari 16.4+) and `ResizeObserver`. Direct-to-folder saving is
+Chromium-only; everywhere else, saving downloads the file.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
