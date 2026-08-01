@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mowa</title>
+<link rel="stylesheet" href="src/shared/theme.css" />
+<link rel="stylesheet" href="src/shared/hex.css" />
+<style>
+  body {
+    display: grid;
+    place-items: center;
+    min-height: 100vh;
+    padding: var(--space-6);
+    overflow-x: hidden;
+  }
+
+  /* An oversized hexagon bled off the right edge - the product's whole subject
+     as ambient art. A radial fade keeps it reading as a soft shape rather than
+     a hard diagonal seam across the corner. */
+  .backdrop {
+    position: fixed;
+    z-index: -1;
+    top: 50%;
+    right: -18rem;
+    width: 52rem;
+    height: 45rem;
+    clip-path: var(--hex-clip);
+    background: radial-gradient(
+      circle at 35% 45%,
+      var(--land) 0%,
+      transparent 70%
+    );
+    opacity: 0.1;
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+
+  @media (max-width: 48rem) {
+    .backdrop {
+      opacity: 0.06;
+    }
+  }
+
+  main {
+    width: min(46rem, 100%);
+  }
+
+  .wordmark {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-bottom: var(--space-5);
+  }
+
+  .wordmark-hex {
+    width: 2.125rem;
+    height: 1.875rem;
+    background: linear-gradient(160deg, var(--land-bright), var(--land-edge));
+    clip-path: var(--hex-clip);
+  }
+
+  h1 {
+    font-size: var(--text-3xl);
+    font-weight: 700;
+    letter-spacing: -0.045em;
+  }
+
+  .tagline {
+    max-width: 34rem;
+    margin-bottom: var(--space-8);
+    color: var(--text-muted);
+    font-size: var(--text-lg);
+    line-height: 1.6;
+  }
+
+  .tagline strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+    gap: var(--space-4);
+  }
+
+  .card {
+    display: grid;
+    align-content: start;
+    gap: var(--space-2);
+    padding: var(--space-5);
+    color: inherit;
+    text-decoration: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--r-xl);
+    transition: border-color var(--normal) var(--ease),
+      background var(--normal) var(--ease), transform var(--normal) var(--ease);
+  }
+
+  .card:hover {
+    background: var(--surface-raised);
+    border-color: var(--border-strong);
+    transform: translateY(-2px);
+  }
+
+  .card-icon {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-bottom: var(--space-2);
+    color: var(--land);
+    background: rgb(95 185 139 / 0.12);
+    border-radius: var(--r-md);
+  }
+
+  .card:nth-child(2) .card-icon {
+    color: var(--amber-500);
+    background: rgb(240 166 60 / 0.12);
+  }
+
+  .card h2 {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--text-xl);
+    font-weight: 650;
+    letter-spacing: -0.02em;
+  }
+
+  .card .arrow {
+    color: var(--text-dim);
+    transition: transform var(--normal) var(--ease), color var(--normal) var(--ease);
+  }
+
+  .card:hover .arrow {
+    color: var(--text);
+    transform: translateX(3px);
+  }
+
+  .card p {
+    color: var(--text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.55;
+  }
+
+  footer {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    margin-top: var(--space-8);
+    padding-top: var(--space-5);
+    color: var(--text-dim);
+    font-size: var(--text-sm);
+    border-top: 1px solid var(--border);
+  }
+
+  code {
+    padding: 0.15em 0.4em;
+    color: var(--text-muted);
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+    background: rgb(232 237 242 / 0.06);
+    border-radius: 0.35rem;
+  }
+
+  footer a {
+    color: var(--text-muted);
+  }
+</style>
+</head>
+<body>
+
+<div class="backdrop" aria-hidden="true"></div>
+
+<main>
+  <div class="wordmark">
+    <span class="wordmark-hex" aria-hidden="true"></span>
+    <h1>Mowa</h1>
+  </div>
+
+  <p class="tagline">
+    A small hex-grid strategy sandbox.
+    <strong>Draw a map in the editor, then walk it in the game.</strong>
+  </p>
+
+  <div class="cards">
+    <a class="card" href="src/game/index.html">
+      <span class="card-icon" aria-hidden="true">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+      </span>
+      <h2>Play
+        <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m0 0-5-5m5 5-5 5"/></svg>
+      </h2>
+      <p>Load a map and move your pawn across the hexes.</p>
+    </a>
+
+    <a class="card" href="src/editor/index.html">
+      <span class="card-icon" aria-hidden="true">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 6.5 3 3"/></svg>
+      </span>
+      <h2>Map Editor
+        <svg class="arrow" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h13m0 0-5-5m5 5-5 5"/></svg>
+      </h2>
+      <p>Paint land and walls, then save a <code>.mowamap</code> file.</p>
+    </a>
+  </div>
+
+  <footer>
+    <span>Serve over HTTP &mdash; <code>python3 -m http.server 8000</code></span>
+    <span aria-hidden="true">&middot;</span>
+    <a href="README.md">Docs</a>
+  </footer>
+</main>
+
+</body>
+</html>
