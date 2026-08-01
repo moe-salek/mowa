@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Mowa</title>
+<link rel="stylesheet" href="../shared/theme.css" />
+<link rel="stylesheet" href="../shared/hex.css" />
+<link rel="stylesheet" href="game.css" />
+</head>
+<body class="app">
+
+<!-- The board fills the window; every control floats above it. -->
+<main id="surface" class="surface" aria-label="Game board">
+  <div id="board" class="board"></div>
+</main>
+
+<div id="empty-state" class="empty-state" hidden>
+  <div class="empty-card panel">
+    <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true">
+      <path d="M12 2.5 20 7v10l-8 4.5L4 17V7z" stroke-linejoin="round"/>
+      <path d="M12 2.5v19M4 7l8 4.5L20 7"/>
+    </svg>
+    <h2 id="empty-title">No map loaded</h2>
+    <p id="empty-body">Pick a map above, or open a <code>.mowamap</code> file you made in the editor.</p>
+  </div>
+</div>
+
+<!-- ── top left: identity + current map ───────────────────────────── -->
+<header class="hud hud-tl">
+  <a class="brand" href="../../index.html" data-tip="Back to start" data-tip-below>
+    <span class="brand-mark" aria-hidden="true"></span>
+    <span class="brand-name">Mowa</span>
+  </a>
+
+  <div class="divider divider-y" aria-hidden="true"></div>
+
+  <div class="map-chip">
+    <span class="eyebrow">Map</span>
+    <strong id="map-name">&mdash;</strong>
+  </div>
+</header>
+
+<!-- ── top right: map source + navigation ─────────────────────────── -->
+<div class="hud hud-tr">
+  <label class="visually-hidden" for="map-select">Choose a bundled map</label>
+  <select id="map-select" class="select"></select>
+
+  <button id="load-file" class="btn btn-icon btn-ghost" type="button" data-tip="Open a .mowamap file" data-tip-below>
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M12 16V4m0 0L7.5 8.5M12 4l4.5 4.5"/>
+      <path d="M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/>
+    </svg>
+    <span class="visually-hidden">Open a .mowamap file</span>
+  </button>
+  <input id="file-input" type="file" accept=".mowamap,application/json,application/gzip" hidden />
+
+  <div class="divider divider-y" aria-hidden="true"></div>
+
+  <a class="btn btn-ghost" href="../editor/index.html">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/>
+      <path d="M14.5 6.5 17.5 9.5"/>
+    </svg>
+    Editor
+  </a>
+</div>
+
+<!-- ── bottom left: move counter ──────────────────────────────────── -->
+<div class="hud hud-bl">
+  <div class="stat">
+    <span class="eyebrow">Moves</span>
+    <strong id="move-count">0</strong>
+  </div>
+  <button id="restart" class="btn btn-ghost btn-icon" type="button" data-tip="Restart this map">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 12a8 8 0 1 1 2.6 5.9"/>
+      <path d="M4 20v-5h5"/>
+    </svg>
+    <span class="visually-hidden">Restart this map</span>
+  </button>
+</div>
+
+<!-- ── bottom right: view controls ────────────────────────────────── -->
+<div class="hud hud-br">
+  <button id="zoom-out" class="btn btn-ghost btn-icon" type="button" data-tip="Zoom out">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14"/></svg>
+    <span class="visually-hidden">Zoom out</span>
+  </button>
+  <output id="zoom-value" class="zoom-value">100%</output>
+  <button id="zoom-in" class="btn btn-ghost btn-icon" type="button" data-tip="Zoom in">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+    <span class="visually-hidden">Zoom in</span>
+  </button>
+
+  <div class="divider divider-y" aria-hidden="true"></div>
+
+  <button id="recenter" class="btn btn-ghost btn-icon" type="button" data-tip="Fit map to view">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M4 9V5a1 1 0 0 1 1-1h4M15 4h4a1 1 0 0 1 1 1v4M20 15v4a1 1 0 0 1-1 1h-4M9 20H5a1 1 0 0 1-1-1v-4"/>
+    </svg>
+    <span class="visually-hidden">Fit map to view</span>
+  </button>
+</div>
+
+<!-- ── bottom centre: transient status ────────────────────────────── -->
+<p id="status" class="status" role="status" aria-live="polite"></p>
+
+<script type="module" src="game.js"></script>
+</body>
+</html>

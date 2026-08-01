@@ -1,0 +1,330 @@
+/**
+ * Game shell.
+ *
+ * The board is the page. Every control is an overlay floating above it, so
+ * nothing steals vertical space from the map.
+ */
+
+.app {
+  overflow: hidden;
+  /* A faint vignette so the floating panels have something to sit against and
+     the board's centre reads as the focal point. */
+  background:
+    radial-gradient(120% 90% at 50% 42%, var(--ink-900) 0%, var(--ink-950) 68%);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* =========================================================================
+   BOARD
+========================================================================= */
+.surface {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+}
+
+.surface.dragging {
+  cursor: grabbing;
+}
+
+.board {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+}
+
+/* The pawn. Drawn as a tile skin so it inherits the hex clip. */
+.tile.player {
+  background: var(--pawn-edge);
+}
+
+.tile.player::after {
+  background: var(--pawn);
+}
+
+.tile.player,
+.tile.reachable {
+  cursor: pointer;
+}
+
+/* A legal destination. The ring is a separate inset shadow rather than a
+   border, because the clip-path would slice a border clean off. */
+.tile.reachable::after {
+  background: var(--land-bright);
+  animation: reachable-pulse 1.9s var(--ease) infinite;
+}
+
+@keyframes reachable-pulse {
+  0%,
+  100% {
+    filter: brightness(1);
+  }
+  50% {
+    filter: brightness(1.16);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile.reachable::after {
+    animation: none;
+    filter: brightness(1.1);
+  }
+}
+
+/* =========================================================================
+   HUD
+   Four corner clusters. `pointer-events` is released on the container so the
+   gaps between panels stay draggable board.
+========================================================================= */
+.hud {
+  position: fixed;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: color-mix(in srgb, var(--surface) 84%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(20px) saturate(1.4);
+}
+
+.hud-tl {
+  top: var(--space-4);
+  left: var(--space-4);
+  padding-right: var(--space-4);
+}
+
+.hud-tr {
+  top: var(--space-4);
+  right: var(--space-4);
+}
+
+.hud-bl {
+  bottom: var(--space-4);
+  left: var(--space-4);
+}
+
+.hud-br {
+  bottom: var(--space-4);
+  right: var(--space-4);
+}
+
+/* ---------------------------------------------------------------- brand */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-1) var(--space-2);
+  color: var(--text);
+  text-decoration: none;
+  border-radius: var(--r-sm);
+}
+
+.brand:hover {
+  background: var(--surface-hover);
+}
+
+/* A single hexagon as the mark - the game's whole subject in one shape. */
+.brand-mark {
+  width: 1.125rem;
+  height: 1rem;
+  background: linear-gradient(160deg, var(--land-bright), var(--land-edge));
+  clip-path: var(--hex-clip);
+}
+
+.brand-name {
+  font-size: var(--text-lg);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ---------------------------------------------------------------- chips */
+.map-chip,
+.stat {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 0 var(--space-1);
+  line-height: 1.25;
+}
+
+.map-chip strong,
+.stat strong {
+  font-size: var(--text-md);
+  font-weight: 650;
+}
+
+.stat {
+  min-width: 3.5rem;
+  padding-left: var(--space-2);
+}
+
+.stat strong {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.zoom-value {
+  min-width: 3.25rem;
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: center;
+}
+
+/* =========================================================================
+   STATUS
+   A transient line, not a permanent bar. It fades itself out so it never
+   becomes furniture the eye has to skip past.
+========================================================================= */
+.status {
+  position: fixed;
+  z-index: 25;
+  bottom: var(--space-6);
+  left: 50%;
+  max-width: min(30rem, calc(100vw - 2rem));
+  padding: var(--space-2) var(--space-4);
+  color: var(--text);
+  font-size: var(--text-sm);
+  text-align: center;
+  background: color-mix(in srgb, var(--ink-700) 92%, transparent);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-full);
+  box-shadow: var(--shadow-2);
+  backdrop-filter: blur(16px);
+  opacity: 0;
+  transform: translate(-50%, 0.5rem);
+  pointer-events: none;
+  transition: opacity var(--normal) var(--ease), transform var(--normal) var(--ease);
+}
+
+.status.show {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.status.error {
+  color: #ffd9d5;
+  background: color-mix(in srgb, var(--danger-dim) 92%, transparent);
+  border-color: var(--danger);
+}
+
+/* =========================================================================
+   EMPTY STATE
+========================================================================= */
+.empty-state {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  pointer-events: none;
+}
+
+.empty-card {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  max-width: 24rem;
+  padding: var(--space-8) var(--space-6);
+  text-align: center;
+}
+
+.empty-card svg {
+  margin-bottom: var(--space-2);
+  color: var(--ink-500);
+}
+
+.empty-card h2 {
+  font-size: var(--text-xl);
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+.empty-card p {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.empty-card code {
+  padding: 0.1em 0.35em;
+  font-family: var(--font-mono);
+  font-size: 0.9em;
+  background: rgb(232 237 242 / 0.08);
+  border-radius: 0.3rem;
+}
+
+/* =========================================================================
+   NARROW SCREENS
+   Collapse the four clusters into two rows so they never overlap.
+========================================================================= */
+@media (max-width: 40rem) {
+  .hud {
+    padding: var(--space-1);
+  }
+
+  .hud-tl,
+  .hud-tr {
+    top: var(--space-2);
+  }
+
+  .hud-tl {
+    left: var(--space-2);
+    padding-right: var(--space-2);
+  }
+
+  .hud-tr {
+    right: var(--space-2);
+  }
+
+  .hud-bl {
+    bottom: var(--space-2);
+    left: var(--space-2);
+  }
+
+  .hud-br {
+    bottom: var(--space-2);
+    right: var(--space-2);
+  }
+
+  /* The map name and the zoom readout are the first things to go. */
+  .map-chip,
+  .zoom-value,
+  .brand-name {
+    display: none;
+  }
+
+  /* The cluster is anchored right, so without a cap it grows off the left
+     edge and slides under the brand. */
+  .hud-tr {
+    max-width: calc(100vw - 4.5rem);
+  }
+
+  .hud-tr .select {
+    max-width: 8.5rem;
+    text-overflow: ellipsis;
+  }
+
+  .status {
+    bottom: 4.5rem;
+  }
+}
