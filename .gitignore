@@ -1,0 +1,15 @@
+# macOS
+.DS_Store
+._*
+
+# Editors
+.vscode/
+.idea/
+*.swp
+
+# Node (only if tooling is added later)
+node_modules/
+
+# Maps saved out of the editor while testing.
+# Delete this line if you want to commit a scratch map.
+/maps/scratch-*.mowamap
