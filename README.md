@@ -11,6 +11,14 @@ No build step, no dependencies. Plain HTML, CSS and ES modules.
 > There are no territories, economy, units or turns yet — see [the roadmap](docs/ROADMAP.md)
 > for how those are planned. The map editor is the more complete half.
 
+![The game: a hex island loaded from a .mowamap file, with the pawn selected and its six legal moves highlighted](docs/images/game.png)
+
+*The game — click the pawn to light up the tiles it can step to.*
+
+![The map editor: tool palette on the left, hex canvas in the middle, and a details panel on the right showing tile counts and shortcuts](docs/images/editor.png)
+
+*The map editor — drag across the grid to paint, then save a `.mowamap` the game can load.*
+
 ## Quick start
 
 The pages use ES modules and `fetch`, so they need to be served over HTTP —
