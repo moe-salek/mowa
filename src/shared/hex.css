@@ -1,0 +1,58 @@
+/**
+ * Shared hex geometry and tile appearance.
+ *
+ * Values here must stay in sync with src/shared/hex.js - the JS positions the
+ * tiles, this CSS gives them their shape, size and skin.
+ *
+ * Each tile is two stacked hexagons: the element itself paints the edge, and
+ * an inset ::after paints the fill. That gives a crisp outline at any zoom
+ * without a second element or a border that the clip-path would cut off.
+ */
+
+:root {
+  --tile-width: 64px;
+  --tile-height: 56px;
+  --tile-edge: 1.5px;
+  --hex-clip: polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%);
+}
+
+.hex {
+  position: absolute;
+  width: var(--tile-width);
+  height: var(--tile-height);
+  clip-path: var(--hex-clip);
+}
+
+.hex::after {
+  content: "";
+  position: absolute;
+  inset: var(--tile-edge);
+  clip-path: inherit;
+}
+
+/* ---------------------------------------------------------------- tiles
+   Class names match what the JS emits: `hex tile <type>`. */
+.tile.land {
+  background: var(--land-edge);
+}
+
+.tile.land::after {
+  background: var(--land);
+}
+
+.tile.blocked {
+  background: var(--blocked-edge);
+}
+
+.tile.blocked::after {
+  background: var(--blocked);
+}
+
+/* An unpainted placement slot. Editor only - the game does not draw these. */
+.tile.void {
+  background: var(--slot-edge);
+}
+
+.tile.void::after {
+  background: var(--slot);
+}
