@@ -75,6 +75,9 @@ every capture rule will be built on top of them.
 - [x] **Isolation:** no file in `src/core/` imports from `src/game/` or
       `src/editor/`, or touches `document`/`window`. This is the rule that
       keeps a headless AI possible in Phase 6, and the easiest one to break.
+      The check covers every import form — `from`, side-effect, dynamic and
+      re-export — and the detector is itself tested, because a guard that
+      quietly stops detecting anything is worse than no guard.
 - [x] Balance constants are internally consistent — one strength and upkeep per
       tier, both rising, costs positive, spread chance a probability.
 
@@ -82,7 +85,7 @@ every capture rule will be built on top of them.
 
 ## Acceptance
 
-- [x] `npm test` passes — 66 tests across three files.
+- [x] `npm test` passes — 68 tests across three files, on both Node 18 and 20.
 - [x] Deliberately flipping one neighbour offset makes a test fail with a
       message that identifies which direction broke. Verified: changing the
       even-column NW offset fails four tests, reporting

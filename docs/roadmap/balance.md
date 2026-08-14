@@ -14,6 +14,7 @@ game is playable. The point of the table is that changing them is one file.
 | --- | --- | --- |
 | `UNIT_COST` | 10 | Same at every tier; tiers come from merging, not buying |
 | `UNIT_STRENGTH` | 1, 2, 3, 4 | Also the tile's defence contribution |
+| `MAX_TIER` | 4 | Derived from `UNIT_STRENGTH.length` — do not set by hand |
 | `MOVE_RANGE` | 4 | Tiles per turn |
 | `START_TREASURY` | 25 | Phase 3 only; removed once income exists |
 
@@ -38,13 +39,16 @@ game is playable. The point of the table is that changing them is one file.
 
 ## AI — Phase 6
 
+Evaluation weights are grouped in one `AI_WEIGHTS` object so a test can assert
+that every term the evaluator scores has a weight.
+
 | Constant | Start | Notes |
 | --- | --- | --- |
-| `W_TILES` | 1.0 | Territory held |
-| `W_INCOME` | 2.0 | Net income per turn |
-| `W_ARMY` | 1.5 | Total unit strength |
-| `W_CAPITAL` | 3.0 | Capital safety |
-| `W_THREAT` | 2.0 | Own tiles the enemy can take next turn |
+| `AI_WEIGHTS.tiles` | 1.0 | Territory held |
+| `AI_WEIGHTS.income` | 2.0 | Net income per turn |
+| `AI_WEIGHTS.army` | 1.5 | Total unit strength |
+| `AI_WEIGHTS.capital` | 3.0 | Capital safety |
+| `AI_WEIGHTS.threat` | 2.0 | Own tiles the enemy can take next turn |
 | `AI_TIME_CAP_MS` | 1000 | A turn must never feel like a hang |
 
 ---

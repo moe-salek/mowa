@@ -47,22 +47,66 @@ describe("core skeleton", () => {
   });
 });
 
+/** Comments stripped, so prose mentioning `document` is not read as DOM use. */
+function stripComments(source) {
+  return source.replace(/\/\*[\s\S]*?\*\//g, " ").replace(/\/\/[^\n]*/g, " ");
+}
+
+/**
+ * Every module specifier in `source`, across all import and export forms.
+ *
+ * Matching only `from "…"` misses side-effect and dynamic imports, either of
+ * which would pull the UI into core without failing this check.
+ */
+function moduleSpecifiers(source) {
+  const patterns = [
+    /\bfrom\s*["']([^"']+)["']/g, //        import x from "…" / export … from "…"
+    /\bimport\s+["']([^"']+)["']/g, //      import "…"              (side effect)
+    /\bimport\s*\(\s*["']([^"']+)["']/g, // import("…")             (dynamic)
+  ];
+
+  return patterns.flatMap((re) => [...source.matchAll(re)].map((m) => m[1]));
+}
+
 describe("core isolation", () => {
+  // This guard is load-bearing: the AI in Phase 6 has to run the rules with no
+  // screen attached. Test the detector itself, or it can rot into a check that
+  // silently passes everything.
+  it("detects every form an import can take", () => {
+    const source = `
+      import { a } from "../game/a.js";
+      import "../game/b.js";
+      const c = () => import("../game/c.js");
+      export { d } from "../game/d.js";
+    `;
+    assert.deepEqual(moduleSpecifiers(source).sort(), [
+      "../game/a.js",
+      "../game/b.js",
+      "../game/c.js",
+      "../game/d.js",
+    ]);
+  });
+
   it("never imports from src/game or src/editor", () => {
-    // The AI in Phase 6 has to run the rules with no screen attached. This is
-    // the rule that keeps that possible, and it is easiest to break in a hurry.
     for (const file of readdirSync(CORE_DIR).filter((f) => f.endsWith(".js"))) {
       const source = readFileSync(new URL(file, `file://${CORE_DIR}`), "utf8");
-      const imports = [...source.matchAll(/from\s+["']([^"']+)["']/g)].map((m) => m[1]);
 
-      for (const spec of imports) {
+      for (const spec of moduleSpecifiers(source)) {
         assert.ok(
           !/src\/(game|editor)|\.\.\/(game|editor)\//.test(spec),
           `src/core/${file} imports "${spec}" — core must not depend on the UI`,
         );
       }
+    }
+  });
+
+  it("never touches the DOM", () => {
+    for (const file of readdirSync(CORE_DIR).filter((f) => f.endsWith(".js"))) {
+      const code = stripComments(
+        readFileSync(new URL(file, `file://${CORE_DIR}`), "utf8"),
+      );
       assert.ok(
-        !/\bdocument\b|\bwindow\b/.test(source),
+        !/\bdocument\b|\bwindow\b/.test(code),
         `src/core/${file} touches the DOM — core must be headless`,
       );
     }
