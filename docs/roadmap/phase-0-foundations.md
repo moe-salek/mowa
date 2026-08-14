@@ -85,7 +85,9 @@ every capture rule will be built on top of them.
 
 ## Acceptance
 
-- [x] `npm test` passes — 68 tests across three files, on both Node 18 and 20.
+- [x] `npm test` passes on both Node 18 and 20. (Deliberately not quoting a
+      test count here: every later phase adds tests, and a number in a document
+      is stale the moment it is written.)
 - [x] Deliberately flipping one neighbour offset makes a test fail with a
       message that identifies which direction broke. Verified: changing the
       even-column NW offset fails four tests, reporting

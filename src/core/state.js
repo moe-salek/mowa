@@ -60,7 +60,19 @@ export function createInitialState(map, players) {
 
   for (const spawn of spawns) {
     if (!players.some((p) => p.id === spawn.player)) continue;
-    for (const index of territoryAround(map, spawn)) owner[index] = spawn.player;
+
+    const territory = territoryAround(map, spawn);
+    // Reading a .mowamap validates this, but core is also called directly, and
+    // a player who silently starts with nothing produces an unplayable game
+    // that only fails much later and much more confusingly.
+    if (territory.length === 0) {
+      throw new Error(
+        `Player ${spawn.player}'s start at row ${spawn.row}, column ${spawn.col} ` +
+          "is not on land.",
+      );
+    }
+
+    for (const index of territory) owner[index] = spawn.player;
   }
 
   return {

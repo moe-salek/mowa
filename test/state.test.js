@@ -95,6 +95,19 @@ describe("createInitialState", () => {
     );
   });
 
+  it("refuses a spawn that is not on land", () => {
+    // parsePayload rejects this when reading a file, but core is also called
+    // directly, and starting a player with no territory at all is worse than
+    // failing here.
+    const map = landMap(5, 11, twoSpawns);
+    map.tiles[2 * map.cols + 2] = TILE.BLOCKED;
+
+    assert.throws(
+      () => createInitialState(map, PLAYERS),
+      /Player 0's start at row 2, column 2 is not on land/,
+    );
+  });
+
   it("never claims a blocked or void tile", () => {
     const map = landMap(5, 11, twoSpawns);
     map.tiles[2 * map.cols + 3] = TILE.BLOCKED;

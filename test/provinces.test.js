@@ -101,20 +101,54 @@ describe("computeProvinces", () => {
     assert.deepEqual(sizes(provinces), [3, 3]);
   });
 
-  it("returns provinces and their tiles in a deterministic order", () => {
+  it("does not swallow a blocked tile even when the owner array claims it", () => {
+    // Terrain can change under an owned tile, so the owner array can outlive
+    // the land. Membership is decided by terrain, not by ownership alone.
     const { map, owner } = board(`
-      A . B
-      A . B
+      A # A
+    `);
+    owner[1] = 0;
+
+    const provinces = computeProvinces(map, owner);
+    assert.deepEqual(
+      sizes(provinces),
+      [1, 1],
+      "the blocked tile must not join the two sides into one province",
+    );
+    for (const province of provinces) {
+      for (const index of province.indices) {
+        assert.equal(map.tiles[index], TILE.LAND);
+      }
+    }
+  });
+
+  it("returns provinces and their tiles in a deterministic order", () => {
+    // Big enough that a depth-first walk does not visit tiles in index order:
+    // a two-tile province would pass even without sorting.
+    const { map, owner } = board(`
+      A A A
+      A A A
+      A A A
     `);
     const once = computeProvinces(map, owner);
     const twice = computeProvinces(map, owner);
     assert.deepEqual(once, twice);
 
-    for (const province of once) {
-      const ascending = [...province.indices].sort((a, b) => a - b);
-      assert.deepEqual(province.indices, ascending);
-    }
-    assert.ok(once[0].indices[0] < once[1].indices[0]);
+    assert.equal(once.length, 1);
+    assert.deepEqual(
+      once[0].indices,
+      [...once[0].indices].sort((a, b) => a - b),
+      "tiles must come back in ascending index order",
+    );
+  });
+
+  it("orders provinces by their lowest tile", () => {
+    const { map, owner } = board(`
+      A . B
+      A . B
+    `);
+    const provinces = computeProvinces(map, owner);
+    assert.ok(provinces[0].indices[0] < provinces[1].indices[0]);
   });
 
   it("rejects an owner array that does not match the map", () => {
@@ -271,15 +305,19 @@ describe("reconcileProvinces — the split identity rule", () => {
   });
 
   it("does not inherit an enemy province's identity when taking its ground", () => {
-    // Player 0 takes the whole of player 1's province. The resulting province
-    // must not adopt the victim's id — in Phase 4 that would hand the attacker
-    // the defender's treasury.
+    // The attacker starts with one tile and takes three, so the *enemy* is the
+    // larger contributor to the resulting province. Anything that ranks
+    // ancestry by tile count alone would hand over the defender's id here — and
+    // in Phase 4, their treasury.
     const { map, owner } = board(`
-      A A B B
+      A B B B
     `);
     const before = computeProvinces(map, owner);
+    const mine = before.find((p) => p.player === 0);
     const enemy = before.find((p) => p.player === 1);
+    assert.equal(enemy.indices.length, 3, "sanity: the defender is bigger");
 
+    owner[1] = 0;
     owner[2] = 0;
     owner[3] = 0;
     const after = reconcileProvinces(map, owner, before);
@@ -287,6 +325,7 @@ describe("reconcileProvinces — the split identity rule", () => {
     assert.equal(after.length, 1);
     assert.equal(after[0].player, 0);
     assert.notEqual(after[0].id, enemy.id, "must not adopt the defender's id");
+    assert.equal(after[0].id, mine.id, "should keep the attacker's own id");
   });
 
   it("never issues the same id to two provinces", () => {
