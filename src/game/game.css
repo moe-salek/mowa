@@ -328,3 +328,109 @@
     bottom: 4.5rem;
   }
 }
+
+/* =========================================================================
+   TERRITORY
+   Ownership is signalled three ways, because colour alone is not accessible:
+   a tint, a per-player hatch, and a firm outline around each province.
+========================================================================= */
+.tile.owner-0::after {
+  background:
+    repeating-linear-gradient(
+      45deg,
+      transparent 0 5px,
+      rgb(255 255 255 / 0.22) 5px 7px
+    ),
+    var(--player-0-tint);
+}
+
+.tile.owner-1::after {
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      transparent 0 5px,
+      rgb(0 0 0 / 0.3) 5px 7px
+    ),
+    var(--player-1-tint);
+}
+
+/* Owned ground the pawn can step to still reads as reachable. */
+.tile.owner-0.reachable::after,
+.tile.owner-1.reachable::after {
+  background: var(--land-bright);
+}
+
+.province-outlines {
+  position: absolute;
+  left: 0;
+  top: 0;
+  /* Clicks must reach the hexes underneath. */
+  pointer-events: none;
+  overflow: visible;
+}
+
+.province-outline {
+  fill: none;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.province-outline.owner-0 {
+  stroke: var(--player-0);
+}
+
+.province-outline.owner-1 {
+  stroke: var(--player-1);
+}
+
+/* ---------------------------------------------------------------- HUD */
+.territory {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-left: var(--space-2);
+}
+
+.territory-rows {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.territory-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.territory-row strong {
+  font-size: var(--text-lg);
+  font-variant-numeric: tabular-nums;
+}
+
+.swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 3px;
+}
+
+.swatch.owner-0 {
+  background: var(--player-0);
+}
+
+.swatch.owner-1 {
+  background: var(--player-1);
+}
+
+/* The pawn must win over any ownership tint. These rules come last on purpose:
+   the tint above is equally specific, so source order decides. */
+.tile.owner-0.player::after,
+.tile.owner-1.player::after {
+  background: var(--pawn);
+}
+
+.tile.owner-0.player,
+.tile.owner-1.player {
+  background: var(--pawn-edge);
+}

@@ -36,7 +36,15 @@ export function hexToScreen(row, col) {
   };
 }
 
-// Offsets are ordered N, S, NW, SW, NE, SE.
+/**
+ * The six directions, in the order the offset tables below use them.
+ *
+ * Named rather than positional: drawing a territory border means matching a
+ * neighbour to the hex edge it sits behind, and doing that by array index
+ * couples the renderer to the order of a table it cannot see.
+ */
+export const DIRECTIONS = ["N", "S", "NW", "SW", "NE", "SE"];
+
 const EVEN_COLUMN_OFFSETS = [
   [-1, 0],
   [1, 0],
@@ -55,15 +63,45 @@ const ODD_COLUMN_OFFSETS = [
   [1, 1],
 ];
 
-/** The six coordinates touching (row, col). May fall outside the grid. */
+/**
+ * The six coordinates touching (row, col), each tagged with its direction.
+ * May fall outside the grid.
+ */
 export function neighboursOf(row, col) {
   const offsets = isOddColumn(col) ? ODD_COLUMN_OFFSETS : EVEN_COLUMN_OFFSETS;
 
-  return offsets.map(([rowOffset, colOffset]) => ({
+  return offsets.map(([rowOffset, colOffset], i) => ({
     row: row + rowOffset,
     col: col + colOffset,
+    direction: DIRECTIONS[i],
   }));
 }
+
+/**
+ * The hexagon's corners in tile-local pixels, matching the clip-path in
+ * hex.css. Listed clockwise from the top-left corner.
+ */
+const V = {
+  topLeft: [TILE_WIDTH * 0.25, 0],
+  topRight: [TILE_WIDTH * 0.75, 0],
+  right: [TILE_WIDTH, TILE_HEIGHT * 0.5],
+  bottomRight: [TILE_WIDTH * 0.75, TILE_HEIGHT],
+  bottomLeft: [TILE_WIDTH * 0.25, TILE_HEIGHT],
+  left: [0, TILE_HEIGHT * 0.5],
+};
+
+/**
+ * The edge of the hexagon facing each direction, as a pair of tile-local
+ * points. Used to trace the outline of a territory.
+ */
+export const EDGE_BY_DIRECTION = {
+  N: [V.topLeft, V.topRight],
+  NE: [V.topRight, V.right],
+  SE: [V.right, V.bottomRight],
+  S: [V.bottomRight, V.bottomLeft],
+  SW: [V.bottomLeft, V.left],
+  NW: [V.left, V.topLeft],
+};
 
 export function tileKey(row, col) {
   return `${row},${col}`;

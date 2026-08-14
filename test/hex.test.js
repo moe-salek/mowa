@@ -2,6 +2,8 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 
 import {
+  DIRECTIONS,
+  EDGE_BY_DIRECTION,
   HORIZONTAL_STEP,
   TILE_HEIGHT,
   TILE_WIDTH,
@@ -221,5 +223,55 @@ describe("tileKey", () => {
   it("stays unique for negative coordinates", () => {
     assert.equal(tileKey(-1, 0), "-1,0");
     assert.notEqual(tileKey(-1, 2), tileKey(1, -2));
+  });
+});
+
+describe("EDGE_BY_DIRECTION", () => {
+  it("names an edge for all six directions", () => {
+    assert.deepEqual(Object.keys(EDGE_BY_DIRECTION).sort(), [...DIRECTIONS].sort());
+  });
+
+  /**
+   * Two hexes that share an edge also share that edge's midpoint, and it sits
+   * exactly halfway between their centres. Asserting that ties the edge table
+   * to the real geometry: a mislabelled edge would draw a territory border
+   * along the wrong side of the tile, which looks almost right.
+   */
+  it("puts each edge on the side facing that neighbour", () => {
+    for (const [row, col] of [[3, 4], [3, 5], [0, 0], [6, 7]]) {
+      const here = centreOf(row, col);
+      const origin = hexToScreen(row, col);
+
+      for (const neighbour of neighboursOf(row, col)) {
+        const there = centreOf(neighbour.row, neighbour.col);
+        const [a, b] = EDGE_BY_DIRECTION[neighbour.direction];
+
+        const midX = origin.x + (a[0] + b[0]) / 2;
+        const midY = origin.y + (a[1] + b[1]) / 2;
+
+        assert.ok(
+          Math.abs(midX - (here.x + there.x) / 2) < 0.001 &&
+            Math.abs(midY - (here.y + there.y) / 2) < 0.001,
+          `(${row},${col}) ${neighbour.direction}: edge midpoint (${midX}, ${midY}) ` +
+            `is not between the tile centres`,
+        );
+      }
+    }
+  });
+
+  it("traces a closed hexagon when the six edges are walked", () => {
+    // Every corner must be shared by exactly two edges, or the outline of a
+    // province would have gaps in it.
+    const corners = new Map();
+    for (const direction of DIRECTIONS) {
+      for (const point of EDGE_BY_DIRECTION[direction]) {
+        const key = point.join(",");
+        corners.set(key, (corners.get(key) ?? 0) + 1);
+      }
+    }
+    assert.equal(corners.size, 6, "a hexagon has six corners");
+    for (const [corner, uses] of corners) {
+      assert.equal(uses, 2, `corner ${corner} is used by ${uses} edges, not 2`);
+    }
   });
 });

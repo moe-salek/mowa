@@ -59,12 +59,14 @@
      lightness: player 0 is markedly lighter than player 1. Territory rendering
      adds a pattern on top, so ownership survives being printed in grayscale.
      Both are kept clear of --land and --pawn. */
-  --player-0: #5aa9f0;
-  --player-0-edge: #24618f;
-  --player-0-tint: #3f7fb8;
-  --player-1: #8b5cd6;
-  --player-1-edge: #4b2b7d;
-  --player-1-tint: #6742a1;
+  --player-0: #6bb4f5;
+  --player-0-edge: #2b6e9e;
+  /* The two tints are ~2.9:1 apart in relative luminance, so territory still
+     separates when the colour is gone. Do not narrow that gap. */
+  --player-0-tint: #5a95c9;
+  --player-1: #9a6ee0;
+  --player-1-edge: #3d2268;
+  --player-1-tint: #55348a;
 
   /* ---------------------------------------------------------------- status */
   --success: #4fbf8b;

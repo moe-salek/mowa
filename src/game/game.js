@@ -15,9 +15,13 @@ import {
   TILE,
   decodeMapFromBuffer,
   fetchMap,
+  isPlayable,
   tileAt,
 } from "../shared/map-format.js";
+import { createInitialState } from "../core/state.js";
+import { UNOWNED } from "../core/provinces.js";
 import { createCamera } from "./camera.js";
+import { buildProvinceOutlines, paintOwnership } from "./territory.js";
 
 const MAPS_URL = "../../maps/";
 const MANIFEST_URL = `${MAPS_URL}index.json`;
@@ -39,6 +43,11 @@ const moveCountEl = document.getElementById("move-count");
 const mapNameEl = document.getElementById("map-name");
 const statusEl = document.getElementById("status");
 const emptyStateEl = document.getElementById("empty-state");
+const territoryEl = document.getElementById("territory");
+const territoryCountEls = [
+  document.getElementById("tiles-0"),
+  document.getElementById("tiles-1"),
+];
 const emptyTitleEl = document.getElementById("empty-title");
 const emptyBodyEl = document.getElementById("empty-body");
 
@@ -46,7 +55,14 @@ const camera = createCamera(boardEl, surfaceEl, (zoom) => {
   zoomValueEl.value = `${Math.round(zoom * 100)}%`;
 });
 
+const PLAYERS = [
+  { id: 0, kind: "human" },
+  { id: 1, kind: "human" },
+];
+
 let currentMap = null;
+/** Phase 1 state, when the map has spawns. Null for a terrain-only map. */
+let gameState = null;
 let tileElements = new Map();
 let player = null;
 let reachable = new Set();
@@ -120,6 +136,13 @@ function buildBoard(map) {
   boardEl.style.width = `${width}px`;
   boardEl.style.height = `${height}px`;
 
+  if (gameState) {
+    paintOwnership(gameState, tileElements, tileKey);
+    // The outline overlay sits above the tiles and takes no pointer events, so
+    // clicks still reach the hex underneath.
+    boardEl.appendChild(buildProvinceOutlines(gameState));
+  }
+
   return { width, height };
 }
 
@@ -162,6 +185,11 @@ function computeReachable() {
  * somewhere sensible whatever shape the map is.
  */
 function findSpawn(map) {
+  // With territory, the pawn belongs on its owner's ground. Without it, fall
+  // back to the middle of the map.
+  const home = gameState?.map.spawns?.find((s) => s.player === PLAYERS[0].id);
+  if (home) return { row: home.row, col: home.col };
+
   const centerRow = (map.rows - 1) / 2;
   const centerCol = (map.cols - 1) / 2;
   let best = null;
@@ -207,6 +235,17 @@ function moveTo(row, col) {
    MAP LOADING
 ========================= */
 function applyMap(map) {
+  // A map with a start for every player gets territory. One without still
+  // loads — it is just not a versus map yet, which the editor is where you fix.
+  gameState = null;
+  if (isPlayable(map)) {
+    try {
+      gameState = createInitialState(map, PLAYERS);
+    } catch (error) {
+      setStatus(error.message, true);
+    }
+  }
+
   const spawn = findSpawn(map);
 
   if (!spawn) {
@@ -233,7 +272,38 @@ function applyMap(map) {
   const { width, height } = buildBoard(map);
   paintPlayer(null);
   camera.reset(width, height);
-  setStatus("Click the red tile to select your pawn.");
+  updateTerritoryReadout();
+  setStatus(
+    gameState
+      ? `Two territories on the board. ${unownedCount()} tiles are still unclaimed.`
+      : "No starting positions on this map — open it in the editor to add them.",
+  );
+}
+
+function unownedCount() {
+  if (!gameState) return 0;
+  let count = 0;
+  for (let i = 0; i < gameState.owner.length; i++) {
+    if (gameState.owner[i] === UNOWNED && gameState.map.tiles[i] === TILE.LAND) {
+      count += 1;
+    }
+  }
+  return count;
+}
+
+/** Tiles held by each player, shown in the HUD. */
+function updateTerritoryReadout() {
+  if (!gameState) {
+    territoryEl.hidden = true;
+    return;
+  }
+
+  territoryEl.hidden = false;
+  for (const player of PLAYERS) {
+    const province = gameState.provinces.filter((p) => p.player === player.id);
+    const tiles = province.reduce((n, p) => n + p.indices.length, 0);
+    territoryCountEls[player.id].textContent = String(tiles);
+  }
 }
 
 async function loadMapFromUrl(url) {
