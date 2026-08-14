@@ -1,6 +1,7 @@
 # Phase 0 — Foundations
 
-**Effort:** S (an evening) · **Depends on:** nothing · **Unlocks:** everything
+**Status:** Complete · **Effort:** S (an evening) · **Depends on:** nothing ·
+**Unlocks:** everything
 
 ---
 
@@ -27,42 +28,66 @@ every capture rule will be built on top of them.
 
 ## Tasks
 
-- [ ] Add a test runner. `node --test` is built in and needs no dependency.
-- [ ] Add `npm test` to `package.json` alongside the existing `check` script.
-- [ ] Create `src/core/` with `state.js`, `rules.js`, `provinces.js` and
+- [x] Add a test runner. `node --test` is built in and needs no dependency.
+- [x] Add `npm test` to `package.json` alongside the existing `check` script.
+- [x] Create `src/core/` with `state.js`, `rules.js`, `provinces.js` and
       `balance.js`, exporting stubs.
-- [ ] Populate `balance.js` from [balance.md](balance.md).
-- [ ] Add a GitHub Action running `npm run check` and `npm test` on push and
+- [x] Populate `balance.js` from [balance.md](balance.md).
+- [x] Add a GitHub Action running `npm run check` and `npm test` on push and
       pull request.
+- [x] Add `.nvmrc`, and require Node 18+ in `engines` — `node --test` does not
+      exist before it.
 
-### Tests to write
+### Tests written
 
 `hex.js`:
 
-- [ ] Neighbour tables for an even column and an odd column, verified against a
-      hand-drawn diagram — not against the implementation.
-- [ ] Neighbours of a corner tile, and of a tile at negative coordinates.
-- [ ] `gridPixelSize` at 1×1, 1×N, N×1 and 55×55.
-- [ ] Round-trip: every neighbour of X counts X among its own neighbours. This
+- [x] Neighbour tables for an even column and an odd column, derived from the
+      layout rather than copied out of the implementation.
+- [x] Neighbours of a corner tile, and of a tile at negative coordinates.
+- [x] `gridPixelSize` at 1×1, 1×N, N×1 and every editor preset, cross-checked
+      against the O(n²) measurement it replaced.
+- [x] Symmetry: every neighbour of X counts X among its own neighbours. This
       one property catches most offset-table errors on its own.
+- [x] The offset tables agree with the rendered geometry — the six neighbours
+      are the six physically nearest tiles under `hexToScreen`. If the tables
+      and the layout ever disagree, the board renders wrong even though the
+      arithmetic "passes".
 
 `map-format.js`:
 
-- [ ] RLE round-trip on a random grid.
-- [ ] Malformed runs: wrong shape, negative count, unknown tile code.
-- [ ] Tile count disagreeing with `rows × cols`, both over and under.
-- [ ] Invalid dimensions: zero, fractional, negative, above the 256 ceiling.
-- [ ] Both gzip and plain-JSON reads produce identical results.
-- [ ] The two 21×21 files in `maps/` still load and report `Custom (21x21)`.
+- [x] RLE round-trip, long-run collapsing, and the empty grid.
+- [x] Malformed runs: wrong shape, negative and fractional counts, unknown
+      tile code, and that code `0` decodes rather than being read as falsy.
+- [x] Tile count disagreeing with `rows × cols`, both over and under.
+- [x] Invalid dimensions: zero, fractional, negative, non-numeric, and the 256
+      ceiling from both sides.
+- [x] Both gzip and plain-JSON reads produce identical results.
+- [x] A legacy v1 payload carrying the stale `size` key loads, ignores it, and
+      reports an honest `Custom (21x21)`.
+- [x] Every map in `maps/index.json` loads and contains land, and the manifest
+      and the directory agree in both directions.
+
+`src/core/`:
+
+- [x] The skeleton exports what later phases will call, and each stub names the
+      phase that implements it.
+- [x] **Isolation:** no file in `src/core/` imports from `src/game/` or
+      `src/editor/`, or touches `document`/`window`. This is the rule that
+      keeps a headless AI possible in Phase 6, and the easiest one to break.
+- [x] Balance constants are internally consistent — one strength and upkeep per
+      tier, both rising, costs positive, spread chance a probability.
 
 ---
 
 ## Acceptance
 
-- [ ] `npm test` passes.
-- [ ] Deliberately flipping one neighbour offset makes a test fail with a
-      message that identifies which direction broke.
-- [ ] CI runs both scripts and blocks a pull request that breaks either.
+- [x] `npm test` passes — 66 tests across three files.
+- [x] Deliberately flipping one neighbour offset makes a test fail with a
+      message that identifies which direction broke. Verified: changing the
+      even-column NW offset fails four tests, reporting
+      `even column: NW should be 1,1`.
+- [x] CI runs both scripts and blocks a pull request that breaks either.
 
 ---
 

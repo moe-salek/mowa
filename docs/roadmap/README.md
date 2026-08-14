@@ -15,16 +15,16 @@ decision that makes every phase after it cheap or expensive.
 Each phase is playable on its own — stop after any of them and you have
 something that works. They build strictly forward.
 
-| # | Phase | Effort | Adds |
-| --- | --- | --- | --- |
-| 0 | [Foundations](phase-0-foundations.md) | S | Tests, rules-core skeleton, CI |
-| 1 | [Territory](phase-1-territory.md) | M | Ownership, provinces, spawns |
-| 2 | [Turn loop](phase-2-turn-loop.md) | M | Turns, end-turn, undo/redo |
-| 3 | [Units and capture](phase-3-units-and-capture.md) | L | A playable game with a winner |
-| 4 | [Economy](phase-4-economy.md) | M | Income, upkeep, bankruptcy, capitals |
-| 5 | [Buildings and terrain](phase-5-buildings-and-terrain.md) | M | Farms, towers, trees, graves |
-| 6 | [Opponent](phase-6-opponent.md) | L | A single-player game |
-| 7 | [Shipping](phase-7-shipping.md) | M | Save, animation, touch, onboarding |
+| # | Phase | Status | Effort | Adds |
+| --- | --- | --- | --- | --- |
+| 0 | [Foundations](phase-0-foundations.md) | **Done** | S | Tests, rules-core skeleton, CI |
+| 1 | [Territory](phase-1-territory.md) | **Next** | M | Ownership, provinces, spawns |
+| 2 | [Turn loop](phase-2-turn-loop.md) | — | M | Turns, end-turn, undo/redo |
+| 3 | [Units and capture](phase-3-units-and-capture.md) | — | L | A playable game with a winner |
+| 4 | [Economy](phase-4-economy.md) | — | M | Income, upkeep, bankruptcy, capitals |
+| 5 | [Buildings and terrain](phase-5-buildings-and-terrain.md) | — | M | Farms, towers, trees, graves |
+| 6 | [Opponent](phase-6-opponent.md) | — | L | A single-player game |
+| 7 | [Shipping](phase-7-shipping.md) | — | M | Save, animation, touch, onboarding |
 
 Effort at a hobby pace: **S** an evening · **M** a weekend · **L** several
 sessions.

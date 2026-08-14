@@ -6,10 +6,11 @@
   "private": true,
   "type": "module",
   "engines": {
-    "node": ">=14"
+    "node": ">=18"
   },
   "scripts": {
     "start": "python3 -m http.server 8000",
-    "check": "for f in src/shared/*.js src/game/*.js src/editor/*.js; do node --check \"$f\" || exit 1; done && echo 'all modules parse'"
+    "test": "node --test test/*.test.js",
+    "check": "for f in src/shared/*.js src/core/*.js src/game/*.js src/editor/*.js; do node --check \"$f\" || exit 1; done && echo 'all modules parse'"
   }
 }

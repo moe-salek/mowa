@@ -95,6 +95,11 @@ src/
     hex.js              hex geometry: layout, neighbours, pixel bounds
     hex.css             tile size, hexagon clip-path, tile skins
     map-format.js       .mowamap encode/decode, RLE, validation
+  core/                 headless rules engine — no DOM, no UI imports
+    rules.js            applyCommand, legalCommands
+    state.js            game state, serialisation
+    provinces.js        connected same-owner tile groups
+    balance.js          every tunable number
   game/
     index.html
     game.js             board rendering, movement rules, map loading
@@ -104,19 +109,28 @@ src/
     index.html
     editor.js           tools, painting, undo, file IO
     editor.css
+test/                   unit tests for the pure modules
 docs/
   roadmap/              phased plan for the actual game mechanics
   adr/                  architecture decision records
   images/               README screenshots
 ```
 
-`npm run check` parses every module with `node --check`. Worth running after
-edits: a syntax error in an ES module fails *silently* in the browser — the
-page just does nothing, with no console output to go on.
+## Development
 
-The project itself has no Node dependency and no build step; it is plain
-static files. Node is only needed for that check, and needs to be 14 or newer
-to understand ES module syntax.
+```bash
+npm test        # unit tests for hex geometry, the map format and the rules core
+npm run check   # parse every module with node --check
+```
+
+`npm run check` is worth running after edits: a syntax error in an ES module
+fails *silently* in the browser — the page just does nothing, with no console
+output to go on.
+
+The game itself has no Node dependency and no build step; it is plain static
+files. Node is needed only for the tests and that check, and must be **18 or
+newer** — `node --test` does not exist before it. There is an `.nvmrc`, so
+`nvm use` picks a suitable version.
 
 ## The `.mowamap` format
 
