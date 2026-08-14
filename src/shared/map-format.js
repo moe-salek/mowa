@@ -39,13 +39,22 @@ export const SIZE_PRESETS = [
 
 const MAX_DIMENSION = 256;
 
+/** Two players, per the roadmap's non-goals. Spawns are validated against this. */
+export const MAX_PLAYERS = 2;
+
 export function createBlankMap(rows, cols, name = "Untitled Map") {
   return {
     name,
     rows,
     cols,
     tiles: new Array(rows * cols).fill(TILE.VOID),
+    spawns: [],
   };
+}
+
+/** True if this map can start a versus game: one spawn per player, all on land. */
+export function isPlayable(map) {
+  return map.spawns?.length === MAX_PLAYERS;
 }
 
 export function tileIndex(map, row, col) {
@@ -151,11 +160,65 @@ export function buildPayload(map) {
     rows: map.rows,
     cols: map.cols,
     tiles: encodeRle(map.tiles),
+    // Omitted entirely when empty, so terrain-only maps keep byte-for-byte the
+    // payload they had before spawns existed.
+    ...(map.spawns?.length ? { spawns: map.spawns } : {}),
   };
 }
 
 function isValidDimension(value) {
   return Number.isInteger(value) && value > 0 && value <= MAX_DIMENSION;
+}
+
+/**
+ * Read the optional `spawns` array.
+ *
+ * Added in Phase 1. Per ADR-0002 this is a non-breaking change and does not
+ * bump the format version: a reader that ignores an absent optional key
+ * behaves exactly as it did before. Maps without spawns stay loadable — they
+ * are simply not playable in versus mode, which is the caller's problem to
+ * report, not a reason to reject the file.
+ */
+function parseSpawns(raw, rows, cols, tiles) {
+  if (raw === undefined) return [];
+  if (!Array.isArray(raw)) throw new Error("Map file has a malformed spawn list.");
+
+  const spawns = [];
+  const seenPlayers = new Set();
+  const seenTiles = new Set();
+
+  for (const entry of raw) {
+    // Array.isArray matters: [] is an object, and would otherwise slip through
+    // to be reported as an unknown player rather than a malformed entry.
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+      throw new Error("Map file has a malformed spawn point.");
+    }
+
+    const { player, row, col } = entry;
+
+    if (!Number.isInteger(player) || player < 0 || player >= MAX_PLAYERS) {
+      throw new Error(`Map file has a spawn for an unknown player (${player}).`);
+    }
+    if (!Number.isInteger(row) || row < 0 || row >= rows ||
+        !Number.isInteger(col) || col < 0 || col >= cols) {
+      throw new Error("Map file has a spawn point outside the map.");
+    }
+    if (tiles[row * cols + col] !== TILE.LAND) {
+      throw new Error("Map file has a spawn point that is not on land.");
+    }
+    if (seenPlayers.has(player)) {
+      throw new Error(`Map file has more than one spawn for player ${player}.`);
+    }
+    if (seenTiles.has(`${row},${col}`)) {
+      throw new Error("Map file has two spawn points on the same tile.");
+    }
+
+    seenPlayers.add(player);
+    seenTiles.add(`${row},${col}`);
+    spawns.push({ player, row, col });
+  }
+
+  return spawns.sort((a, b) => a.player - b.player);
 }
 
 export function parsePayload(payload) {
@@ -171,6 +234,8 @@ export function parsePayload(payload) {
     );
   }
 
+  const tiles = decodeRle(payload.tiles, payload.rows * payload.cols);
+
   // payload.size exists in older files and is deliberately ignored.
   return {
     name: typeof payload.name === "string" && payload.name.trim()
@@ -178,7 +243,8 @@ export function parsePayload(payload) {
       : "Untitled Map",
     rows: payload.rows,
     cols: payload.cols,
-    tiles: decodeRle(payload.tiles, payload.rows * payload.cols),
+    tiles,
+    spawns: parseSpawns(payload.spawns, payload.rows, payload.cols, tiles),
   };
 }
 

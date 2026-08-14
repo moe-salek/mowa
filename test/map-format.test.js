@@ -10,6 +10,7 @@ import {
   FORMAT_VERSION,
   SIZE_PRESETS,
   TILE,
+  MAX_PLAYERS,
   buildPayload,
   createBlankMap,
   decodeMapFromBuffer,
@@ -17,6 +18,7 @@ import {
   describeSize,
   encodeMapToBlob,
   encodeRle,
+  isPlayable,
   parsePayload,
   sanitizeFileName,
   tileAt,
@@ -291,5 +293,137 @@ describe("sanitizeFileName", () => {
   it("returns empty for a name with nothing usable, so callers can refuse it", () => {
     assert.equal(sanitizeFileName("***"), "");
     assert.equal(sanitizeFileName("   "), "");
+  });
+});
+
+describe("spawn points", () => {
+  /** An all-land map, so spawn placement is never rejected for terrain. */
+  const landPayload = (rows, cols, spawns) => {
+    const map = createBlankMap(rows, cols, "Spawns");
+    map.tiles = new Array(rows * cols).fill(TILE.LAND);
+    map.spawns = spawns;
+    return buildPayload(map);
+  };
+
+  const valid = [
+    { player: 0, row: 1, col: 1 },
+    { player: 1, row: 3, col: 4 },
+  ];
+
+  it("round-trips through the payload", () => {
+    const parsed = parsePayload(landPayload(5, 5, valid));
+    assert.deepEqual(parsed.spawns, valid);
+  });
+
+  it("stays on format version 1, because an optional key breaks no reader", () => {
+    const payload = landPayload(5, 5, valid);
+    assert.equal(payload.version, FORMAT_VERSION);
+    assert.equal(payload.format, FORMAT_ID);
+  });
+
+  it("is omitted entirely from a terrain-only map", () => {
+    const map = createBlankMap(4, 4, "Bare");
+    assert.equal("spawns" in buildPayload(map), false);
+  });
+
+  it("reads a file written before spawns existed", () => {
+    // Exactly what the old writer produced: no spawns key at all.
+    const legacy = {
+      format: FORMAT_ID,
+      version: FORMAT_VERSION,
+      compression: "rle",
+      name: "Legacy",
+      rows: 2,
+      cols: 2,
+      tiles: [[1, 4]],
+    };
+    assert.deepEqual(parsePayload(legacy).spawns, []);
+  });
+
+  it("sorts spawns by player, so order in the file does not matter", () => {
+    const reversed = [valid[1], valid[0]];
+    assert.deepEqual(parsePayload(landPayload(5, 5, reversed)).spawns, valid);
+  });
+
+  it("rejects a spawn outside the map", () => {
+    for (const bad of [
+      { player: 0, row: -1, col: 0 },
+      { player: 0, row: 0, col: 99 },
+      { player: 0, row: 1.5, col: 0 },
+    ]) {
+      assert.throws(() => parsePayload(landPayload(5, 5, [bad])), /outside the map/);
+    }
+  });
+
+  it("rejects a spawn on ground nobody can stand on", () => {
+    const map = createBlankMap(3, 3, "Rocky");
+    map.tiles = new Array(9).fill(TILE.LAND);
+    map.tiles[4] = TILE.BLOCKED;
+    map.spawns = [{ player: 0, row: 1, col: 1 }];
+
+    assert.throws(() => parsePayload(buildPayload(map)), /not on land/);
+  });
+
+  it("rejects an unknown player", () => {
+    for (const player of [-1, MAX_PLAYERS, 7, "0"]) {
+      assert.throws(
+        () => parsePayload(landPayload(5, 5, [{ player, row: 0, col: 0 }])),
+        /unknown player/,
+      );
+    }
+  });
+
+  it("rejects two spawns for the same player", () => {
+    assert.throws(
+      () =>
+        parsePayload(
+          landPayload(5, 5, [
+            { player: 0, row: 0, col: 0 },
+            { player: 0, row: 2, col: 2 },
+          ]),
+        ),
+      /more than one spawn for player 0/,
+    );
+  });
+
+  it("rejects two players sharing a tile", () => {
+    assert.throws(
+      () =>
+        parsePayload(
+          landPayload(5, 5, [
+            { player: 0, row: 1, col: 1 },
+            { player: 1, row: 1, col: 1 },
+          ]),
+        ),
+      /same tile/,
+    );
+  });
+
+  it("rejects a malformed spawn list", () => {
+    for (const spawns of ["nope", 42, [null], ["x"], [[]]]) {
+      const payload = landPayload(5, 5, valid);
+      payload.spawns = spawns;
+      assert.throws(() => parsePayload(payload), /malformed spawn/);
+    }
+  });
+});
+
+describe("isPlayable", () => {
+  it("needs one spawn per player", () => {
+    assert.equal(isPlayable({ spawns: [] }), false);
+    assert.equal(isPlayable({ spawns: [{ player: 0, row: 0, col: 0 }] }), false);
+    assert.equal(
+      isPlayable({
+        spawns: [
+          { player: 0, row: 0, col: 0 },
+          { player: 1, row: 1, col: 1 },
+        ],
+      }),
+      true,
+    );
+  });
+
+  it("treats a terrain-only map as not playable rather than erroring", () => {
+    assert.equal(isPlayable(createBlankMap(3, 3)), false);
   });
 });

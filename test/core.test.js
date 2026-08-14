@@ -39,11 +39,13 @@ describe("core skeleton", () => {
 
   it("points at the phase that implements each unbuilt piece", () => {
     // Stubs should say when they arrive, not fail with "undefined is not a
-    // function" three call frames deep.
-    for (const fn of [() => applyCommand({}, {}), () => legalCommands({}), () => createInitialState({}, [])]) {
-      assert.throws(fn, /Phase \d/, "a stub should name its phase");
+    // function" three call frames deep. Phase 1 implemented state and
+    // provinces; the turn loop and serialisation are still ahead.
+    for (const fn of [() => applyCommand({}, {}), () => legalCommands({})]) {
+      assert.throws(fn, /Phase 2/, "a stub should name its phase");
     }
-    assert.throws(() => computeProvinces({}, new Int8Array()), /Phase 1/);
+    assert.throws(() => serialise({}), /Phase 7/);
+    assert.throws(() => deserialise("{}"), /Phase 7/);
   });
 });
 
