@@ -1,6 +1,7 @@
 # Phase 1 — Territory
 
-**Effort:** M (a weekend) · **Depends on:** Phase 0 · **Unlocks:** Phase 2
+**Status:** Complete · **Effort:** M (a weekend) · **Depends on:** Phase 0 ·
+**Unlocks:** Phase 2
 
 ---
 
@@ -47,19 +48,19 @@ profile says to.
 
 ## Tasks
 
-- [ ] Two players, each with a colour drawn from the design tokens.
-- [ ] Per-tile ownership stored separately from terrain.
-- [ ] `provinces.js`: flood fill over `neighboursOf` producing the province
+- [x] Two players, each with a colour drawn from the design tokens.
+- [x] Per-tile ownership stored separately from terrain.
+- [x] `provinces.js`: flood fill over `neighboursOf` producing the province
       list.
-- [ ] Recompute provinces after any ownership change, splitting and merging
+- [x] Recompute provinces after any ownership change, splitting and merging
       correctly.
-- [ ] Render ownership as a tile tint, with a firm outline around each province
+- [x] Render ownership as a tile tint, with a firm outline around each province
       so boundaries are unmistakable.
-- [ ] Add a second ownership signal beyond hue — a pattern, or an edge
+- [x] Add a second ownership signal beyond hue — a pattern, or an edge
       treatment — so the board stays readable for colour-blind players.
-- [ ] Add optional `spawns` to the map format (see below).
-- [ ] Add a **Spawn** tool to the editor, limited to one spawn per player.
-- [ ] Seed starting territory from spawn points.
+- [x] Add optional `spawns` to the map format (see below).
+- [x] Add a **Spawn** tool to the editor, limited to one spawn per player.
+- [x] Seed starting territory from spawn points.
 
 ---
 
@@ -81,13 +82,14 @@ in versus mode, and the game should say so rather than failing.
 
 ## Acceptance
 
-- [ ] A map with two spawns loads showing two outlined territories.
-- [ ] Unit test: removing the middle tile of a bridge-shaped province yields
+- [x] A map with two spawns loads showing two outlined territories.
+- [x] Unit test: removing the middle tile of a bridge-shaped province yields
       exactly two provinces, with the expected tile counts.
-- [ ] Unit test: joining two provinces of the same owner yields one.
-- [ ] Unit test: a province never contains a `blocked` or `void` tile.
-- [ ] The two ownership colours remain distinguishable in a grayscale
-      screenshot.
+- [x] Unit test: joining two provinces of the same owner yields one.
+- [x] Unit test: a province never contains a `blocked` or `void` tile.
+- [x] The two ownership colours remain distinguishable in a grayscale
+      screenshot — measured at 2.93:1 relative luminance, plus opposing hatch
+      directions and differently coloured outlines.
 
 ---
 
@@ -104,12 +106,34 @@ Phase 0's tests exist for exactly this.
 
 ---
 
-## Decisions to settle
+## Decisions settled
 
-- **Split ownership:** which half keeps the id? *Suggested:* the larger half,
-  ties broken by lowest tile index so it is deterministic.
-- **Neutral land:** does the map start with unowned tiles between players, or
-  is everything claimed from turn one? Unowned land makes the opening about
-  expansion rather than immediate conflict.
-- **Starting territory size:** one tile per spawn, or a small radius? A radius
-  gives players a real first turn.
+- **Split ownership:** the largest resulting piece keeps the id, ties broken by
+  lowest tile index so the outcome never depends on iteration order.
+  Enforced in `reconcileProvinces` and pinned by tests.
+
+  Ancestry is decided by **tile overlap**, not by which tile sorts first. The
+  first implementation used the lowest tile, which handed a merged province the
+  identity of its *smallest* part — in Phase 4 that would have destroyed the
+  larger treasury. Ancestry is also not inherited across players: taking enemy
+  ground starts a new province rather than adopting the victim's identity.
+
+- **Neutral land:** yes. Only the area around each spawn starts owned, so the
+  opening is about expanding into neutral ground rather than meeting the enemy
+  on turn one.
+
+- **Starting territory size:** the spawn tile plus land within one ring
+  (`SPAWN_RADIUS`), walked outward so territory cannot leak through a wall of
+  blocked tiles. A walled-in spawn simply starts smaller. On open ground that
+  is seven tiles — enough for a real first turn.
+
+---
+
+## What Phase 2 inherits
+
+- `createInitialState(map, players)` returns `{ turn, currentPlayer, players,
+  map, owner, provinces }`. The turn loop advances the first two.
+- `reconcileProvinces(map, owner, previous)` is ready for the first rule that
+  actually changes ownership, which arrives in Phase 3.
+- The game renders territory from state but has no turn concept yet, and the
+  pawn is still the Phase 0 placeholder that Phase 3 replaces with real units.

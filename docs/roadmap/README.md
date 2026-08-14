@@ -2,8 +2,8 @@
 
 How Mowa becomes an actual turn-based strategy game.
 
-**Today:** the editor paints maps; the game loads them and moves one pawn.
-Everything in these phases is unbuilt.
+**Today:** the editor paints maps and places starting positions; the game
+loads them and shows two territories. Phases 2 onward are unbuilt.
 
 Read [architecture.md](architecture.md) before starting Phase 1. It is the one
 decision that makes every phase after it cheap or expensive.
@@ -18,8 +18,8 @@ something that works. They build strictly forward.
 | # | Phase | Status | Effort | Adds |
 | --- | --- | --- | --- | --- |
 | 0 | [Foundations](phase-0-foundations.md) | **Done** | S | Tests, rules-core skeleton, CI |
-| 1 | [Territory](phase-1-territory.md) | **Next** | M | Ownership, provinces, spawns |
-| 2 | [Turn loop](phase-2-turn-loop.md) | — | M | Turns, end-turn, undo/redo |
+| 1 | [Territory](phase-1-territory.md) | **Done** | M | Ownership, provinces, spawns |
+| 2 | [Turn loop](phase-2-turn-loop.md) | **Next** | M | Turns, end-turn, undo/redo |
 | 3 | [Units and capture](phase-3-units-and-capture.md) | — | L | A playable game with a winner |
 | 4 | [Economy](phase-4-economy.md) | — | M | Income, upkeep, bankruptcy, capitals |
 | 5 | [Buildings and terrain](phase-5-buildings-and-terrain.md) | — | M | Farms, towers, trees, graves |
