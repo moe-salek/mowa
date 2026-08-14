@@ -14,12 +14,14 @@ import {
 } from "../shared/hex.js";
 import {
   FILE_EXTENSION,
+  MAX_PLAYERS,
   SIZE_PRESETS,
   TILE,
   createBlankMap,
   decodeMapFromBuffer,
   describeSize,
   encodeMapToBlob,
+  isPlayable,
   sanitizeFileName,
   tileIndex,
 } from "../shared/map-format.js";
@@ -65,6 +67,12 @@ const statVoidEl = document.getElementById("stat-void");
 const fillLandEl = document.getElementById("fill-land");
 const fillBlockedEl = document.getElementById("fill-blocked");
 const playableNoteEl = document.getElementById("playable-note");
+const spawnLayerEl = document.getElementById("spawn-layer");
+const versusNoteEl = document.getElementById("versus-note");
+const spawnAtEls = [
+  document.getElementById("spawn-0"),
+  document.getElementById("spawn-1"),
+];
 const zoomValueEl = document.getElementById("zoom-value");
 const zoomInButton = document.getElementById("zoom-in");
 const zoomOutButton = document.getElementById("zoom-out");
@@ -116,6 +124,12 @@ function blankFromPreset(key) {
   return createBlankMap(preset.rows, preset.cols);
 }
 
+/** Older maps parsed before spawns existed arrive without the key. */
+function ensureSpawns(map) {
+  map.spawns ??= [];
+  return map;
+}
+
 /**
  * Transient status. It confirms what just happened and then clears itself;
  * errors stay until the next action, because they need responding to.
@@ -149,8 +163,13 @@ function confirmDiscard(action) {
 /* =========================
    HISTORY
 ========================= */
+/** A snapshot is terrain plus spawns: erasing land can move or drop a spawn. */
+function snapshot() {
+  return { tiles: currentMap.tiles.slice(), spawns: currentMap.spawns.map((s) => ({ ...s })) };
+}
+
 function pushHistory() {
-  undoStack.push(currentMap.tiles.slice());
+  undoStack.push(snapshot());
   if (undoStack.length > HISTORY_LIMIT) undoStack.shift();
   redoStack = [];
   updateHistoryButtons();
@@ -167,27 +186,29 @@ function updateHistoryButtons() {
   redoButton.disabled = redoStack.length === 0;
 }
 
-function applyTiles(tiles) {
+function restore({ tiles, spawns }) {
   currentMap.tiles = tiles;
+  currentMap.spawns = spawns;
   for (let index = 0; index < tiles.length; index++) {
     tileElements[index].className = `hex tile ${tiles[index]}`;
   }
+  renderSpawns();
   updateStats();
   setDirty(true);
 }
 
 function undo() {
   if (undoStack.length === 0) return;
-  redoStack.push(currentMap.tiles.slice());
-  applyTiles(undoStack.pop());
+  redoStack.push(snapshot());
+  restore(undoStack.pop());
   updateHistoryButtons();
   setStatus("Undid the last change.");
 }
 
 function redo() {
   if (redoStack.length === 0) return;
-  undoStack.push(currentMap.tiles.slice());
-  applyTiles(redoStack.pop());
+  undoStack.push(snapshot());
+  restore(redoStack.pop());
   updateHistoryButtons();
   setStatus("Redid the last change.");
 }
@@ -221,7 +242,9 @@ function renderMap() {
     }
   }
 
-  mapEl.replaceChildren(fragment);
+  // replaceChildren would drop the marker layer, so put it back on top.
+  mapEl.replaceChildren(fragment, spawnLayerEl);
+  renderSpawns();
   mapNameInput.value = currentMap.name;
   applyZoom();
   updateStats();
@@ -403,6 +426,8 @@ function setActiveTool(tool) {
 
   viewportEl.classList.toggle("pan-mode", tool === "hand");
   cursorPreview.className = `cursor-preview ${tool}`;
+  cursorPreview.textContent =
+    spawnPlayerOf(tool) === null ? "" : String(spawnPlayerOf(tool) + 1);
 }
 
 function paintAt(tileElement) {
@@ -420,8 +445,107 @@ function paintAt(tileElement) {
 
   currentMap.tiles[index] = nextType;
   tileElement.className = `hex tile ${nextType}`;
+
+  // A spawn on ground that is no longer land would fail validation on save, so
+  // painting over one removes it rather than leaving an unsaveable map.
+  if (nextType !== TILE.LAND) dropSpawnAt(index);
+
   setDirty(true);
   updateStats();
+}
+
+/* =========================
+   SPAWNS
+========================= */
+const spawnPlayerOf = (tool) =>
+  tool.startsWith("spawn-") ? Number(tool.slice(6)) : null;
+
+function spawnIndex(spawn) {
+  return spawn.row * currentMap.cols + spawn.col;
+}
+
+function dropSpawnAt(index) {
+  const before = currentMap.spawns.length;
+  currentMap.spawns = currentMap.spawns.filter((s) => spawnIndex(s) !== index);
+
+  if (currentMap.spawns.length !== before) {
+    renderSpawns();
+    setStatus("Removed a starting position from that tile.");
+  }
+}
+
+/**
+ * Place, move or clear a player's start. Clicking a player's existing spawn
+ * clears it; clicking anywhere else moves it there, since a player may only
+ * ever have one.
+ */
+function placeSpawn(player, index) {
+  if (currentMap.tiles[index] !== TILE.LAND) {
+    setStatus("A starting position has to sit on land.", "error");
+    return;
+  }
+
+  const occupant = currentMap.spawns.find((s) => spawnIndex(s) === index);
+  if (occupant && occupant.player !== player) {
+    setStatus(`That tile is already player ${occupant.player + 1}'s start.`, "error");
+    return;
+  }
+
+  pushHistory();
+  const clearing = occupant?.player === player;
+  currentMap.spawns = currentMap.spawns.filter((s) => s.player !== player);
+
+  if (!clearing) {
+    currentMap.spawns.push({
+      player,
+      row: Math.floor(index / currentMap.cols),
+      col: index % currentMap.cols,
+    });
+    currentMap.spawns.sort((a, b) => a.player - b.player);
+  }
+
+  renderSpawns();
+  setDirty(true);
+  setStatus(
+    clearing
+      ? `Cleared player ${player + 1}'s start.`
+      : `Player ${player + 1} starts here.`,
+  );
+}
+
+function renderSpawns() {
+  const markers = document.createDocumentFragment();
+
+  for (const spawn of currentMap.spawns) {
+    const { x, y } = hexToScreen(spawn.row, spawn.col);
+    const marker = document.createElement("div");
+
+    marker.className = `spawn-marker p${spawn.player}`;
+    marker.textContent = String(spawn.player + 1);
+    marker.style.left = `${x + TILE_WIDTH / 2}px`;
+    marker.style.top = `${y + TILE_HEIGHT / 2}px`;
+    markers.appendChild(marker);
+  }
+
+  spawnLayerEl.replaceChildren(markers);
+  updateSpawnPanel();
+}
+
+function updateSpawnPanel() {
+  for (let player = 0; player < MAX_PLAYERS; player++) {
+    const spawn = currentMap.spawns.find((s) => s.player === player);
+    spawnAtEls[player].textContent = spawn
+      ? `row ${spawn.row + 1}, col ${spawn.col + 1}`
+      : "not set";
+    spawnAtEls[player].classList.toggle("set", Boolean(spawn));
+  }
+
+  const ready = isPlayable(currentMap);
+  versusNoteEl.textContent = ready
+    ? "Ready for a versus game."
+    : "A versus map needs a start for both players. Pick a spawn tool, then click a land tile.";
+  versusNoteEl.classList.toggle("ok", ready);
+  versusNoteEl.classList.toggle("warn", !ready);
 }
 
 /* =========================
@@ -533,7 +657,7 @@ async function refreshSavedList() {
 
 async function loadMapFile(file) {
   try {
-    currentMap = await decodeMapFromBuffer(file);
+    currentMap = ensureSpawns(await decodeMapFromBuffer(file));
     resetHistory();
     setDirty(false);
     renderMap();
@@ -594,6 +718,13 @@ viewportEl.addEventListener("pointerdown", (event) => {
 
   const tile = event.target.closest(".tile");
   if (!tile) return;
+
+  // Spawn tools place a single marker: there is nothing to drag.
+  const spawnPlayer = spawnPlayerOf(activeTool);
+  if (spawnPlayer !== null) {
+    placeSpawn(spawnPlayer, Number(tile.dataset.index));
+    return;
+  }
 
   // One history entry per stroke, so undo reverts a whole drag.
   isPainting = true;
@@ -703,7 +834,14 @@ mapNameInput.addEventListener("input", () => {
   setDirty(true);
 });
 
-const TOOL_KEYS = { h: "hand", 1: "land", 2: "blocked", e: "remove" };
+const TOOL_KEYS = {
+  h: "hand",
+  1: "land",
+  2: "blocked",
+  e: "remove",
+  3: "spawn-0",
+  4: "spawn-1",
+};
 
 document.addEventListener("keydown", (event) => {
   if (event.target.matches("input, select, textarea")) return;

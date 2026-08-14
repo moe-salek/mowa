@@ -610,3 +610,130 @@
     bottom: 5.5rem;
   }
 }
+
+/* =========================================================================
+   SPAWN POINTS
+   Markers sit in a layer above the tiles rather than inside them: the hex
+   clip-path would cut a marker off at the tile's edge.
+========================================================================= */
+.spawn-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.spawn-marker {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  border-radius: var(--r-full);
+  /* The ring keeps the marker readable over any tile colour. */
+  box-shadow: 0 0 0 2px rgb(10 14 19 / 0.75), 0 3px 8px rgb(0 0 0 / 0.5);
+  transform: translate(-50%, -50%);
+}
+
+.spawn-marker.p0 {
+  background: var(--player-0);
+}
+
+.spawn-marker.p1 {
+  background: var(--player-1);
+}
+
+/* Palette swatches, mirroring the markers so the tool previews its output. */
+.tool-spawn {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 800;
+  border-radius: var(--r-full);
+}
+
+.tool-spawn.p0 {
+  background: var(--player-0);
+}
+
+.tool-spawn.p1 {
+  background: var(--player-1);
+}
+
+.dot.p0 {
+  background: var(--player-0);
+  border-radius: var(--r-full);
+}
+
+.dot.p1 {
+  background: var(--player-1);
+  border-radius: var(--r-full);
+}
+
+/* ---------------------------------------------------------------- panel */
+.spawn-list {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.spawn-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
+
+.spawn-at {
+  margin-left: auto;
+  color: var(--text-dim);
+  font-size: var(--text-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.spawn-at.set {
+  color: var(--text);
+  font-weight: 650;
+}
+
+.note.ok {
+  color: var(--success);
+}
+
+/* The spawn cursor preview is a marker, not a tile ghost. */
+.cursor-preview.spawn-0,
+.cursor-preview.spawn-1 {
+  display: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 800;
+  clip-path: none;
+  border-radius: var(--r-full);
+  box-shadow: 0 0 0 2px rgb(10 14 19 / 0.75);
+  opacity: 0.95;
+}
+
+.cursor-preview.spawn-0.active,
+.cursor-preview.spawn-1.active {
+  display: grid;
+}
+
+.cursor-preview.spawn-0 {
+  background: var(--player-0);
+}
+
+.cursor-preview.spawn-1 {
+  background: var(--player-1);
+}
