@@ -25,16 +25,33 @@ and outline) so it survives being seen without colour.*
 *The map editor — drag across the grid to paint, place a start for each player,
 then save a `.mowamap` the game can load.*
 
-## Quick start
+## Run it
 
-The pages use ES modules and `fetch`, so they need to be served over HTTP —
-opening `index.html` from the filesystem will not work.
+Nothing to install and nothing to build. The only requirement is that the files
+are **served over HTTP** — browsers refuse to load ES modules from `file://`, so
+double-clicking `index.html` will not work.
+
+From the project folder:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Then open <http://localhost:8000/> and pick **Play** or **Map Editor**.
+Then open **<http://localhost:8000>** and choose **Play** or **Map Editor**.
+
+Press <kbd>Ctrl</kbd>+<kbd>C</kbd> in the terminal to stop the server.
+
+<details>
+<summary><b>No Python?</b> Any static file server works.</summary>
+
+```bash
+npx serve -l 8000             # Node — downloads on first run
+ruby -run -e httpd . -p 8000  # Ruby
+```
+
+`npm start` is also available; it just runs the Python command above.
+
+</details>
 
 ## Controls
 
@@ -56,7 +73,9 @@ Then open <http://localhost:8000/> and pick **Play** or **Map Editor**.
 | Pan | Hand tool, or hold <kbd>Space</kbd> and drag |
 | Paint | Pick Land / Block, then **drag** across tiles |
 | Erase | Erase tool, or <kbd>E</kbd> |
-| Switch tool | <kbd>H</kbd> hand, <kbd>1</kbd> land, <kbd>2</kbd> block, <kbd>E</kbd> erase |
+| Set a player's start | Spawn tool, then click a land tile |
+| Move / clear a start | Click elsewhere to move it, or its own tile to clear |
+| Switch tool | <kbd>H</kbd> hand, <kbd>1</kbd> land, <kbd>2</kbd> block, <kbd>E</kbd> erase, <kbd>3</kbd>/<kbd>4</kbd> starts |
 | Undo / redo | <kbd>Cmd/Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Shift</kbd>+<kbd>Cmd/Ctrl</kbd>+<kbd>Z</kbd> |
 | Zoom | Scroll wheel, or <kbd>+</kbd> / <kbd>-</kbd> |
 | Fit map to view | <kbd>F</kbd> |
