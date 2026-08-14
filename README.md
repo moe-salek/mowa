@@ -8,7 +8,7 @@ A small hex-grid strategy sandbox. Two pieces that fit together:
 No build step, no dependencies. Plain HTML, CSS and ES modules.
 
 > **Scope, honestly:** the game is a *movement prototype*, not a finished strategy game.
-> There are no territories, economy, units or turns yet — see [the roadmap](docs/ROADMAP.md)
+> There are no territories, economy, units or turns yet — see [the roadmap](docs/roadmap/)
 > for how those are planned. The map editor is the more complete half.
 
 ![The game: a hex island loaded from a .mowamap file, with the pawn selected and its six legal moves highlighted](docs/images/game.png)
@@ -105,8 +105,9 @@ src/
     editor.js           tools, painting, undo, file IO
     editor.css
 docs/
-  ROADMAP.md            phased plan for the actual game mechanics
+  roadmap/              phased plan for the actual game mechanics
   adr/                  architecture decision records
+  images/               README screenshots
 ```
 
 `npm run check` parses every module with `node --check`. Worth running after
