@@ -2,22 +2,28 @@
 
 A small hex-grid strategy sandbox. Two pieces that fit together:
 
-- **Map editor** — paint a hex map and save it as a compressed `.mowamap` file.
-- **Game** — load a `.mowamap` file and move a pawn across it.
+- **Map editor** — paint a hex map, mark where each player starts, and save it
+  as a compressed `.mowamap` file.
+- **Game** — load a `.mowamap` file, show both players' territory, and move a
+  pawn across it.
 
 No build step, no dependencies. Plain HTML, CSS and ES modules.
 
-> **Scope, honestly:** the game is a *movement prototype*, not a finished strategy game.
-> There are no territories, economy, units or turns yet — see [the roadmap](docs/roadmap/)
-> for how those are planned. The map editor is the more complete half.
+> **Scope, honestly:** the game has a board and territory, but it is not yet a
+> game you can win. There is no economy, there are no units and no turns — see
+> [the roadmap](docs/roadmap/) for how those are planned. The pawn is a
+> placeholder that real units will replace.
 
-![The game: a hex island loaded from a .mowamap file, with the pawn selected and its six legal moves highlighted](docs/images/game.png)
+![The game: a hex island with two hatched, outlined territories in blue and violet, the rest of the land unclaimed, and a heads-up display counting seven tiles each](docs/images/game.png)
 
-*The game — click the pawn to light up the tiles it can step to.*
+*The game — each player starts with a province around their spawn; the rest of
+the island is unclaimed. Ownership is drawn three ways (tint, hatch direction
+and outline) so it survives being seen without colour.*
 
-![The map editor: tool palette on the left, hex canvas in the middle, and a details panel on the right showing tile counts and shortcuts](docs/images/editor.png)
+![The map editor: a vertical tool palette on the left including two numbered spawn tools, the hex canvas with two start markers, and a details panel reporting both starting positions and "Ready for a versus game"](docs/images/editor.png)
 
-*The map editor — drag across the grid to paint, then save a `.mowamap` the game can load.*
+*The map editor — drag across the grid to paint, place a start for each player,
+then save a `.mowamap` the game can load.*
 
 ## Quick start
 
